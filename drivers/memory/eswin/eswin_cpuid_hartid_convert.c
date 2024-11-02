@@ -25,6 +25,10 @@
 unsigned long __eswin_cpuid_to_hartid_map[NR_CPUS] = {
 	[0 ... NR_CPUS-1] = INVALID_HARTID
 };
+#ifndef eswin_cpuid_to_hartid_map
+#define eswin_cpuid_to_hartid_map(cpu)    __eswin_cpuid_to_hartid_map[cpu]
+#endif
+
 EXPORT_SYMBOL_GPL(__eswin_cpuid_to_hartid_map);
 
 static int __init eswin_cpuid_hartid_convert_init(void)
