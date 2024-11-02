@@ -35,8 +35,11 @@ CONFIG_SMP=y
 CONFIG_HOTPLUG_CPU=y
 CONFIG_RISCV_SBI_V01=y
 # CONFIG_RISCV_BOOT_SPINWAIT is not set
-CONFIG_CMDLINE="earlycon=sbi console=ttyS0,115200n8 clk_ignore_unused cma_pernuma=0x2000000 disable_bypass=false firmware_class.path=/lib/firmware/eic7x/"
-CONFIG_CMDLINE_EXTEND=y
+# CONFIG_CMDLINE="earlycon=sbi console=ttyS0,115200n8 clk_ignore_unused cma_pernuma=0x2000000 disable_bypass=false firmware_class.path=/lib/firmware/eic7x/"
+# CONFIG_CMDLINE_EXTEND=y
+CONFIG_CMDLINE="earlycon=sbi clk_ignore_unused cma_pernuma=0x2000000 disable_bypass=false firmware_class.path=/lib/firmware/eic7x/ root=UUID=80a5a8e9-c744-491a-93c1-4f4194fd690a console=tty3 console=ttyS3,115200 root=UUID=80a5a8e9-c744-491a-93c1-4f4194fd690a rootfstype=ext4 rootwait rw earlycon selinux=0 LANG=en_US.UTF-8 audit=0"
+CONFIG_CMDLINE_FORCE=y
+
 # CONFIG_SUSPEND is not set
 CONFIG_CPU_FREQ=y
 CONFIG_CPU_FREQ_STAT=y

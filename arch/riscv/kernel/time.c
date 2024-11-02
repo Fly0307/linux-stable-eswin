@@ -16,6 +16,51 @@
 unsigned long riscv_timebase __ro_after_init;
 EXPORT_SYMBOL_GPL(riscv_timebase);
 
+// 在文件的顶部声明和定义定时器
+static struct timer_list my_timer;
+
+
+#define SBI_ECALL(__eid, __fid, __a0, __a1, __a2)                             \
+	({                                                                    \
+		register unsigned long a0 asm("a0") = (unsigned long)(__a0);  \
+		register unsigned long a1 asm("a1") = (unsigned long)(__a1);  \
+		register unsigned long a2 asm("a2") = (unsigned long)(__a2);  \
+		register unsigned long a6 asm("a6") = (unsigned long)(__fid); \
+		register unsigned long a7 asm("a7") = (unsigned long)(__eid); \
+		asm volatile("ecall"                                          \
+			     : "+r"(a0)                                       \
+			     : "r"(a1), "r"(a2), "r"(a6), "r"(a7)             \
+			     : "memory");                                     \
+		a0;                                                           \
+	})
+
+#define SBI_ECALL_0(__eid, __fid) SBI_ECALL(__eid, __fid, 0, 0, 0)
+#define SBI_ECALL_1(__eid, __fid, __a0) SBI_ECALL(__eid, __fid, __a0, 0, 0)
+#define SBI_ECALL_2(__eid, __fid, __a0, __a1) SBI_ECALL(__eid, __fid, __a0, __a1, 0)
+
+#define sbi_ecall_console_putc(c) SBI_ECALL_1(SBI_EXT_0_1_CONSOLE_PUTCHAR, 0, (c))
+
+#define MESSAGE "SBI Timer Hello, SBI User!\n"
+
+static inline void sbi_ecall_console_puts(const char *str)
+{
+    while (str && *str)
+        sbi_ecall_console_putc(*str++);
+}
+
+static inline void print_message(void) 
+{
+    sbi_ecall_console_puts(MESSAGE);
+}
+
+void timer_callback(struct timer_list *t) {
+    printk(KERN_INFO "Kernel Timer: Hello from the timer!\n");
+	
+	print_message();
+    // 重新设定定时器，每5秒调用一次
+    mod_timer(&my_timer, jiffies + msecs_to_jiffies(5000));
+}
+
 void __init time_init(void)
 {
 	struct device_node *cpu;
@@ -45,4 +90,9 @@ void __init time_init(void)
 	timer_probe();
 
 	tick_setup_hrtimer_broadcast();
+	
+	// 初始化定时器
+    timer_setup(&my_timer, timer_callback, 0);
+	//print debug message
+	mod_timer(&my_timer, jiffies + msecs_to_jiffies(10000)); // 第一次启动定时器
 }
