@@ -16,6 +16,7 @@ void __init soc_early_init(void)
 	void (*early_fn)(const void *fdt);
 	const struct of_device_id *s;
 	const void *fdt = dtb_early_va;
+	printk("[secure linux]soc_early_init\n");
 
 	for (s = (void *)&__soc_early_init_table_start;
 	     (void *)s < (void *)&__soc_early_init_table_end; s++) {
