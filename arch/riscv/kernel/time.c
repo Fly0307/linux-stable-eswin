@@ -91,8 +91,8 @@ void __init time_init(void)
 
 	tick_setup_hrtimer_broadcast();
 	
-	// 初始化定时器
-    timer_setup(&my_timer, timer_callback, 0);
-	//print debug message
-	mod_timer(&my_timer, jiffies + msecs_to_jiffies(10000)); // 第一次启动定时器
+	// // 初始化定时器
+    // timer_setup(&my_timer, timer_callback, 0);
+	// //print debug message
+	// mod_timer(&my_timer, jiffies + msecs_to_jiffies(10000)); // 第一次启动定时器
 }
