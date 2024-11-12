@@ -99,9 +99,9 @@
 		// 	// no-map;
 		// 	reg = <0x0 0xc0000000 0x0 0x40000000>;
 		// };
-		reservedtmemory@280000000 {
+		reservedtmemory@180000000 {
 			// no-map;
-			reg = <0x2 0x80000000 0x2 0x00000000>;
+			reg = <0x1 0x80000000 0x3 0x00000000>;
 		};
 
 		npu0_reserved: sprammemory@59000000 {
