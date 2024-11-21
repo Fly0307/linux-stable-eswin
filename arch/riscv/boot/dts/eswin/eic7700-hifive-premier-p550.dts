@@ -90,11 +90,6 @@
 			// no-map;
 			reg = <0x0 0xc0000000 0x0 0xc0000000>;
 		};
-		// base 0xc0000000(3G) size 1G 
-		// reservedtmemory@c0000000 {
-		// 	// no-map;
-		// 	reg = <0x0 0xc0000000 0x0 0x40000000>;
-		// };
 
 		npu0_reserved: sprammemory@59000000 {
 			no-map;
@@ -458,7 +453,7 @@
 };
 
 &d0_sata {
-	status = "okay";
+	status = "disabled";
 	pinctrl-names = "default";
 	pinctrl-0 = <&pinctrl_sata_act_led_default>;
 };
