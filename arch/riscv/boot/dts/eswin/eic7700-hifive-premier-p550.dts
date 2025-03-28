@@ -444,7 +444,7 @@
 };
 
 &d0_gmac1 {
-	status = "okay";
+	status = "disabled";
 	pinctrl-names = "default";
 	pinctrl-0 = <&pinctrl_gpio111_default>;
 	rst-gpios = <&portd 15 GPIO_ACTIVE_LOW>;

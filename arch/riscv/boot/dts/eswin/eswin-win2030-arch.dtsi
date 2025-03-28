@@ -165,7 +165,8 @@
 			riscv,pmpgranularity = <4096>;
 			riscv,pmpregions = <8>;
 			sifive,buserror = <&L26>;
-			status = "okay";
+			status = "disabled";
+			// status = "okay";
 			timebase-frequency = <RTCCLK_FREQ>;
 			tlb-split;
 			clocks = <&d0_clock WIN2030_CLK_CPU_EXT_SRC_CORE_CLK_2>;
@@ -208,7 +209,8 @@
 			riscv,pmpgranularity = <4096>;
 			riscv,pmpregions = <8>;
 			sifive,buserror = <&L31>;
-			status = "okay";
+			status = "disabled";
+			// status = "okay";
 			timebase-frequency = <RTCCLK_FREQ>;
 			tlb-split;
 			clocks = <&d0_clock WIN2030_CLK_CPU_EXT_SRC_CORE_CLK_3>;
@@ -239,7 +241,8 @@
 			riscv,event-to-mhpmcounters = <0x01 0x01 0x01 0x02 0x02 0x02 0x4 0x6 0x1f8 0x10009 0x10009 0x1f8 0x10019 0x10019 0x1f8 0x10021 0x10021 0x1f8>;
 			riscv,event-to-mhpmevent = <0x4 0x0 0x202 0x5 0x0 0x4000 0x6 0x0 0x2001 0x10009 0x0 0x102 0x10019 0x0 0x1002 0x10021 0x0 0x802>;
 			compatible = "riscv,pmu0", "riscv,pmu";
-			interrupts-extended = <&L14 13 &L19 13 &L24 13 &L29 13>;
+			interrupts-extended = <&L14 13 &L19 13>;
+			// interrupts-extended = <&L14 13 &L19 13 &L24 13 &L29 13>;
 		};
 		L40: authentication-controller {
 			compatible = "sifive,authentication0";
@@ -346,9 +349,12 @@
 			interrupt-controller;
 			interrupts-extended = <
 				&L14 0xffffffff &L14 9
-				&L19 0xffffffff &L19 9
-				&L24 0xffffffff &L24 9
-				&L29 0xffffffff &L29 9>;
+				&L19 0xffffffff &L19 9>;
+			// interrupts-extended = <
+			// 	&L14 0xffffffff &L14 9
+			// 	&L19 0xffffffff &L19 9
+			// 	&L24 0xffffffff &L24 9
+			// 	&L29 0xffffffff &L29 9>;
 			reg = <0x0 0xc000000 0x0 0x4000000>;
 			reg-names = "control";
 			riscv,max-priority = <7>;
