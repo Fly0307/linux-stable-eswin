@@ -44,7 +44,7 @@
 	aliases {
 		serial0 = &d0_uart0;
 		// ethernet0 = &d0_gmac0;
-		ethernet1 = &d0_gmac1;
+		ethernet0 = &d0_gmac1;
 	};
 
 	chosen {
