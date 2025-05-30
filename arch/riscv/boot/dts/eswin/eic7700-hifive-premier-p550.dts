@@ -27,6 +27,7 @@
 #define MEMORY_SIZE_H		0x4
 #define MEMORY_SIZE_L		0x0
 #define CMA_SIZE		0x20000000
+// #define CMA_SIZE		0x00000000
 
 #include "eswin-win2030-die0-soc.dtsi"
 #include "eic7700-pinctrl.dtsi"
@@ -111,11 +112,11 @@
 			reg = <0x2 0xfffff000 0x0 0x1000>;
 		};
 		// 0x3 00000000  size 0x1 80000000(6G)  12G-18G
-		mmz_nid_0_part_0 {
-			compatible = "eswin-reserve-memory";
-			reg = <0x3 0x0 0x1 0x80000000>;
-			no-map;
-		};
+		// mmz_nid_0_part_0 {
+		// 	compatible = "eswin-reserve-memory";
+		// 	reg = <0x3 0x0 0x1 0x80000000>;
+		// 	no-map;
+		// };
 	};
 };
 
