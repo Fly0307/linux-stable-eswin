@@ -48,7 +48,51 @@
 				min-residency-us = <80>;
 			};
 		};
-			L27: cpu@0 {
+		L22: cpu@0 {
+			clock-frequency = <0>;
+			compatible = "eswin,eic770x", "riscv";
+			d-cache-block-size = <64>;
+			d-cache-sets = <128>;
+			d-cache-size = <32768>;
+			d-tlb-sets = <1>;
+			d-tlb-size = <32>;
+			device_type = "cpu";
+			hardware-exec-breakpoint-count = <4>;
+			hwpf-distanceBits = <6>;
+			hwpf-hitCacheThrdBits = <5>;
+			hwpf-hitMSHRThrdBits = <4>;
+			hwpf-l2pfPoolSize = <10>;
+			hwpf-nIssQEnt = <6>;
+			hwpf-nPrefetchQueueEntries = <8>;
+			hwpf-nStreams = <16>;
+			hwpf-qFullnessThrdBits = <4>;
+			hwpf-windowBits = <6>;
+			i-cache-block-size = <64>;
+			i-cache-sets = <128>;
+			i-cache-size = <32768>;
+			i-tlb-sets = <1>;
+			i-tlb-size = <32>;
+			mmu-type = "riscv,sv48";
+			next-level-cache = <&L20>;
+			reg = <0x1>;
+			riscv,isa = "rv64imafdch_zicsr_zifencei_zba_zbb_sscofpmf";
+			riscv,pmpgranularity = <4096>;
+			riscv,pmpregions = <8>;
+			sifive,buserror = <&L21>;
+			status = "okay";
+			// status = "disabled";
+			timebase-frequency = <RTCCLK_FREQ>;
+			tlb-split;
+			clocks = <&d0_clock WIN2030_CLK_CPU_EXT_SRC_CORE_CLK_3>;
+			operating-points-v2 = <&d0_cpu_opp_table>;
+			cpu-idle-states = <&CPU_RET>;
+			L19: interrupt-controller {
+				#interrupt-cells = <1>;
+				compatible = "riscv,cpu-intc";
+				interrupt-controller;
+			};
+		};
+		L27: cpu@1 {
 			clock-frequency = <0>;
 			compatible = "eswin,eic770x", "riscv";
 			d-cache-block-size = <64>;
@@ -91,7 +135,7 @@
 				interrupt-controller;
 			};
 		};
-		L32: cpu@1 {
+		L32: cpu@2 {
 			clock-frequency = <0>;
 			compatible = "eswin,eic770x", "riscv";
 			d-cache-block-size = <64>;
@@ -135,7 +179,7 @@
 				interrupt-controller;
 			};
 		};
-		L17: cpu@2 {
+		L17: cpu@3 {
 			clock-frequency = <0>;
 			compatible = "eswin,eic770x", "riscv";
 			d-cache-block-size = <64>;
@@ -179,50 +223,6 @@
 				interrupt-controller;
 			};
 		};
-		L22: cpu@3 {
-			clock-frequency = <0>;
-			compatible = "eswin,eic770x", "riscv";
-			d-cache-block-size = <64>;
-			d-cache-sets = <128>;
-			d-cache-size = <32768>;
-			d-tlb-sets = <1>;
-			d-tlb-size = <32>;
-			device_type = "cpu";
-			hardware-exec-breakpoint-count = <4>;
-			hwpf-distanceBits = <6>;
-			hwpf-hitCacheThrdBits = <5>;
-			hwpf-hitMSHRThrdBits = <4>;
-			hwpf-l2pfPoolSize = <10>;
-			hwpf-nIssQEnt = <6>;
-			hwpf-nPrefetchQueueEntries = <8>;
-			hwpf-nStreams = <16>;
-			hwpf-qFullnessThrdBits = <4>;
-			hwpf-windowBits = <6>;
-			i-cache-block-size = <64>;
-			i-cache-sets = <128>;
-			i-cache-size = <32768>;
-			i-tlb-sets = <1>;
-			i-tlb-size = <32>;
-			mmu-type = "riscv,sv48";
-			next-level-cache = <&L20>;
-			reg = <0x1>;
-			riscv,isa = "rv64imafdch_zicsr_zifencei_zba_zbb_sscofpmf";
-			riscv,pmpgranularity = <4096>;
-			riscv,pmpregions = <8>;
-			sifive,buserror = <&L21>;
-			// status = "okay";
-			status = "disabled";
-			timebase-frequency = <RTCCLK_FREQ>;
-			tlb-split;
-			clocks = <&d0_clock WIN2030_CLK_CPU_EXT_SRC_CORE_CLK_3>;
-			operating-points-v2 = <&d0_cpu_opp_table>;
-			cpu-idle-states = <&CPU_RET>;
-			L19: interrupt-controller {
-				#interrupt-cells = <1>;
-				compatible = "riscv,cpu-intc";
-				interrupt-controller;
-			};
-		};
 
 /* 		L17: cpu@0 {
 			clock-frequency = <0>;
@@ -255,8 +255,8 @@
 			riscv,pmpgranularity = <4096>;
 			riscv,pmpregions = <8>;
 			sifive,buserror = <&L16>;
-			status = "disabled";
-			// status = "okay";
+			// status = "disabled";
+			status = "okay";
 			timebase-frequency = <RTCCLK_FREQ>;
 			tlb-split;
 			clocks = <&d0_clock WIN2030_CLK_CPU_EXT_SRC_CORE_CLK_0>;
@@ -266,7 +266,7 @@
 				#interrupt-cells = <1>;
 				compatible = "riscv,cpu-intc";
 				interrupt-controller;
-				status = "disabled";
+				// status = "disabled";
 			};
 		};
 		L22: cpu@1 {
@@ -311,7 +311,7 @@
 				#interrupt-cells = <1>;
 				compatible = "riscv,cpu-intc";
 				interrupt-controller;
-				status = "disabled";
+				// status = "disabled";
 			};
 		};
 		L27: cpu@2 {

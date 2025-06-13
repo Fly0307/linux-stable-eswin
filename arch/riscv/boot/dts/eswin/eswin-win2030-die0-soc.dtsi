@@ -127,6 +127,7 @@
 			reg-shift = <2>;
 			reg-io-width = <4>;
 			numa-node-id = <0>;
+			status = "disabled";
 		};
 
 		d0_uart2: serial@0x50920000 {
