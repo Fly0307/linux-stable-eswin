@@ -61,7 +61,6 @@ struct dwc_qos_priv {
 	struct regmap *hsp_regmap;
 	struct reset_control *rst;
 	struct clk *clk_app;
-	struct clk *clk_csr;
 	struct clk *clk_tx;
 	struct regmap *rgmii_sel;
 	struct gpio_desc *phy_reset;
@@ -206,7 +205,7 @@ static void dwc_qos_fix_speed(void *priv, unsigned int speed, unsigned int mode)
 	case SPEED_1000:
 		rate = 125000000;
 
-		if (dwc_priv->dev_id == 0) {
+		if ((dwc_priv->dev_id & 0x1) == 0) {
 			regmap_write(dwc_priv->hsp_regmap, 0x118, 0x800c8023);
 			regmap_write(dwc_priv->hsp_regmap, 0x11c, 0x0c0c0c0c);
 			regmap_write(dwc_priv->hsp_regmap, 0x114, 0x23232323);
@@ -227,7 +226,7 @@ static void dwc_qos_fix_speed(void *priv, unsigned int speed, unsigned int mode)
 	case SPEED_100:
 		rate = 25000000;
 
-		if (dwc_priv->dev_id == 0) {
+		if ((dwc_priv->dev_id & 0x1) == 0) {
 			regmap_write(dwc_priv->hsp_regmap, 0x118, 0x803f8050);
 			regmap_write(dwc_priv->hsp_regmap, 0x11c, 0x3f3f3f3f);
 			regmap_write(dwc_priv->hsp_regmap, 0x114, 0x50505050);
@@ -248,7 +247,7 @@ static void dwc_qos_fix_speed(void *priv, unsigned int speed, unsigned int mode)
 	case SPEED_10:
 		rate = 2500000;
 
-		if (dwc_priv->dev_id == 0) {
+		if ((dwc_priv->dev_id & 0x1) == 0) {
 			regmap_write(dwc_priv->hsp_regmap, 0x118, 0x0);
 			regmap_write(dwc_priv->hsp_regmap, 0x11c, 0x0);
 			regmap_write(dwc_priv->hsp_regmap, 0x114, 0x0);
@@ -290,12 +289,6 @@ static int dwc_clks_config(void *priv, bool enabled)
 			return ret;
 		}
 
-		ret = clk_prepare_enable(dwc_priv->clk_csr);
-		if (ret< 0) {
-			dev_err(dwc_priv->dev, "failed to enable csr clk: %d\n", ret);
-			return ret;
-		}
-
 		ret = clk_prepare_enable(dwc_priv->clk_tx);
 		if (ret < 0) {
 			dev_err(dwc_priv->dev, "failed to enable tx clock: %d\n", ret);
@@ -316,7 +309,6 @@ static int dwc_clks_config(void *priv, bool enabled)
 		}
 
 		clk_disable_unprepare(dwc_priv->clk_tx);
-		clk_disable_unprepare(dwc_priv->clk_csr);
 		clk_disable_unprepare(dwc_priv->clk_app);
 	}
 
@@ -445,12 +437,6 @@ static int dwc_qos_probe(struct platform_device *pdev,
 		return PTR_ERR(dwc_priv->clk_app);
 	}
 
-	dwc_priv->clk_csr = devm_clk_get(&pdev->dev, "csr");
-	if (IS_ERR(dwc_priv->clk_csr)) {
-		dev_err(&pdev->dev, "csr clock not found.\n");
-		return PTR_ERR(dwc_priv->clk_csr);
-	}
-
 	dwc_priv->clk_tx = devm_clk_get(&pdev->dev, "tx");
 	if (IS_ERR(dwc_priv->clk_tx)) {
 		dev_err(&pdev->dev, "tx clock not found.\n");
@@ -482,6 +468,7 @@ static int dwc_qos_probe(struct platform_device *pdev,
 	plat_dat->bsp_priv = dwc_priv;
 	plat_dat->phy_addr = PHY_ADDR;
 	plat_dat->clks_config = dwc_clks_config;
+	plat_dat->bus_id = dwc_priv->dev_id;
 
 	return 0;
 }

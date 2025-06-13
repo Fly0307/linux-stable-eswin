@@ -1,9 +1,24 @@
-// Copyright © 2023 ESWIN. All rights reserved.
-//
-// Beijing ESWIN Computing Technology Co., Ltd and its affiliated companies ("ESWIN") retain
-// all intellectual property and proprietary rights in and to this software. Except as expressly
-// authorized by ESWIN, no part of the software may be released, copied, distributed, reproduced,
-// modified, adapted, translated, or created derivative work of, in whole or in part.
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * ESWIN AI driver
+ *
+ * Copyright 2024, Beijing ESWIN Computing Technology Co., Ltd.. All rights reserved.
+ * SPDX-License-Identifier: GPL-2.0
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 2.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ * Authors: Lu XiangFeng <luxiangfeng@eswincomputing.com>
+ */
 
 #include <linux/kernel.h>
 #include <linux/module.h>
@@ -12,6 +27,7 @@
 #include <linux/delay.h>
 #include <linux/uaccess.h>
 #include "npu_spram.h"
+#include "npu_base_regs.h"
 
 // At least one way must be reserved for cache
 #define MAX_CACHE_SIZE (2 * 0x100000)  //2MB
@@ -142,7 +158,7 @@ static int npu_llc_interleave_enable(struct nvdla_device *nvdla_dev)
 	void *base_addr;
 	struct device *dev = &nvdla_dev->pdev->dev;
 
-	base_addr = ioremap(0x51810000, 0x500);
+	base_addr = ioremap(0x51810000 + nvdla_dev->numa_id * NPU_DIE_REG_OFFSET, 0x500);
 	if (!base_addr) {
 		dev_err(dev, "ioremap error\n");
 		return -1;
@@ -192,7 +208,7 @@ int npu_spram_init(struct nvdla_device *nvdla_dev)
 	}
 
 	spram_start =
-		ioremap(nvdla_dev->spram_base_addr, resource_size(&res_spram));
+		devm_ioremap(&nvdla_dev->pdev->dev, nvdla_dev->spram_base_addr, resource_size(&res_spram));
 	if (IS_ERR(spram_start)) {
 		dev_err(dev, "npu spram ioremap error\n");
 		return -ENODEV;

@@ -1,9 +1,24 @@
-// Copyright © 2023 ESWIN. All rights reserved.
-//
-// Beijing ESWIN Computing Technology Co., Ltd and its affiliated companies ("ESWIN") retain
-// all intellectual property and proprietary rights in and to this software. Except as expressly
-// authorized by ESWIN, no part of the software may be released, copied, distributed, reproduced,
-// modified, adapted, translated, or created derivative work of, in whole or in part.
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * ESWIN AI driver
+ *
+ * Copyright 2024, Beijing ESWIN Computing Technology Co., Ltd.. All rights reserved.
+ * SPDX-License-Identifier: GPL-2.0
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 2.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ * Authors: Lu XiangFeng <luxiangfeng@eswincomputing.com>
+ */
 
 #include <opendla.h>
 #include <dla_log.h>
@@ -927,7 +942,7 @@ void edma_free(struct nvdla_device *nvdla_dev)
 	if (edma == NULL) {
 		return;
 	}
-	kfree(edma);
+	devm_kfree(&nvdla_dev->pdev->dev, edma);
 	nvdla_dev->edma = NULL;
 	return;
 }
@@ -940,7 +955,7 @@ int edma_init(struct nvdla_device *nvdla_dev)
 		dla_info("%s %d edma already exist\n", __func__, __LINE__);
 		return -1;
 	}
-	edma = kzalloc(sizeof(struct edma_context), GFP_KERNEL);
+	edma = devm_kzalloc(&nvdla_dev->pdev->dev, sizeof(struct edma_context), GFP_KERNEL);
 	if (edma == NULL) {
 		dla_info("%s %d edma can't alloc memory\n", __func__, __LINE__);
 		return -1;

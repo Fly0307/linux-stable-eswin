@@ -18,11 +18,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#if (!(CHIPLET_AND_DIE & 0x2))
 #include "eswin-win2030-arch.dtsi"
-#else
-#include "eswin-win2030-arch-d2d.dtsi"
-#endif
+
 
 #include <dt-bindings/memory/eswin-win2030-sid.h>
 #include <dt-bindings/mailbox/eswin-mailbox.h>
@@ -31,6 +28,7 @@
 #include <dt-bindings/i2c/i2c.h>
 #include <dt-bindings/interconnect/eswin,win2030.h>
 #include <dt-bindings/power/eswin,eic770x-pmu.h>
+#include <dt-bindings/thermal/thermal.h>
 
 / {
     compatible = "sifive,hifive-unmatched-a00", "sifive,fu740-c000","sifive,fu740";
@@ -102,6 +100,55 @@
 			opp-hz = /bits/ 64 <CLK_FREQ_1400M>;
 			opp-microvolt = <800000>;
 			clock-latency-ns = <70000>;
+		};
+	};
+
+	thermal-zones {
+		thermal0 {
+			polling-delay-passive = <500>; /*ms*/
+			polling-delay = <5000>; /*ms*/
+			sustainable-power = <1200>; /*mW*/
+			thermal-sensors = <&pvt0>;
+
+			trips {
+				threshold: trip-point0 {
+					temperature = <60000>; /* DC*1000 */
+					hysteresis = <1000>; /* DC*1000 */
+					type = "passive";
+				};
+				target: trip-point1 {
+					temperature = <70000>;
+					hysteresis = <1000>;
+					type = "passive";
+				};
+				crit: trip-point2 {
+					temperature     = <110000>;
+					hysteresis      = <0>;
+					type            = "critical";
+				};
+			};
+
+			cooling-maps {
+				map0 {
+					trip = <&target>;
+					contribution = <1024>;
+					cooling-device =
+						<&cpu_0 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
+						<&cpu_1 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
+						<&cpu_2 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
+						<&cpu_3 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+				};
+				map1 {
+					trip = <&target>;
+					contribution = <1024>; /*TBD*/
+					cooling-device = <&d0_npu THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+				};
+				map2 {
+					trip = <&target>;
+					contribution = <1024>; /*TBD*/
+					cooling-device = <&gpu0 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+				};
+			};
 		};
 	};
 };
@@ -432,10 +479,10 @@
 			clocks = <&d0_clock WIN2030_CLK_HSP_ETH_APP_CLK>,
 					 <&d0_clock WIN2030_CLK_HSP_ETH_CSR_CLK>,
 					 <&d0_clock WIN2030_CLK_HSP_ETH0_CORE_CLK>;
-			clock-names = "app", "csr","tx";
+			clock-names = "app", "stmmaceth","tx";
 			resets = <&d0_reset HSPDMA_RST_CTRL SW_HSP_ETH0_ARSTN>;
 			reset-names = "ethrst";
-			// iommus = <&smmu0 WIN2030_SID_ETH0>;
+			iommus = <&smmu0 WIN2030_SID_ETH0>;
 			tbus = <WIN2030_TBUID_ETH>;
 			dma-noncoherent;
 			eswin,hsp_sp_csr = <&d0_hsp_sp_csr 0x1030 0x100 0x108>;
@@ -462,10 +509,10 @@
 			clocks = <&d0_clock WIN2030_CLK_HSP_ETH_APP_CLK>,
 					 <&d0_clock WIN2030_CLK_HSP_ETH_CSR_CLK>,
 					 <&d0_clock WIN2030_CLK_HSP_ETH1_CORE_CLK>;
-			clock-names = "app", "csr","tx";
+			clock-names = "app", "stmmaceth","tx";
 			resets = <&d0_reset HSPDMA_RST_CTRL SW_HSP_ETH1_ARSTN>;
 			reset-names = "ethrst";
-			// iommus = <&smmu0 WIN2030_SID_ETH1>;
+			iommus = <&smmu0 WIN2030_SID_ETH1>;
 			tbus = <WIN2030_TBUID_ETH>;
 			dma-noncoherent;
 			eswin,hsp_sp_csr = <&d0_hsp_sp_csr 0x1034 0x200 0x208>;
@@ -487,7 +534,7 @@
 		};
 
 		d0_npu: eswin-npu@51c00000 {
-			compatible = "eswin,npu0";
+			compatible = "eswin,npu";
 			reg = <0x0 0x51c00000 0x0 0x400000>;
 			interrupt-parent = <&plic0>;
 			interrupts = <387 16>;
@@ -509,7 +556,11 @@
 			reset-names = "e31_core";
 
 			numa-node-id = <0>;
+			firmware-name = "eic7700_die0_e31_fw";
 			dma-noncoherent;
+
+			#cooling-cells = <2>;
+			dynamic-power-coefficient = <0>; /*TBD*/
 		};
 
 		dev_llc_d0: llc@51c00000 {
@@ -544,8 +595,8 @@
 			ranges;
 			dma-ranges = <0x0 0x30000000 0x0 0xc0000000 0x0 0xce000000>;
 			compatible = "es-dsp-subsys", "simple-bus";
-			clocks = <&d0_clock WIN2030_CLK_DSPT_CFG_CLK>;
-			clock-names = "cfg_clk";
+			clocks = <&d0_clock WIN2030_CLK_DSPT_CFG_CLK>, <&d0_clock WIN2030_CLK_DSPT_ACLK>;
+			clock-names = "cfg_clk", "aclk";
 			resets = <&d0_reset DSP_RST_CTRL SW_DSP_AXI_RSTN>,
 					<&d0_reset DSP_RST_CTRL SW_DSP_CFG_RSTN>,
 					<&d0_reset DSP_RST_CTRL SW_DSP_DIV4_RSTN>,
@@ -700,6 +751,7 @@
 			contiguous-size = <0xa00000>;
 			recovery = <0>;
 			dma-noncoherent;
+			numa-node-id = <0>;
 		};
 
 		gpu0: gpu@51400000 {
@@ -720,6 +772,9 @@
 			interrupt-parent = <&plic0>;
 			interrupts = <15>;
 			dma-noncoherent;
+
+			#cooling-cells = <2>;
+			dynamic-power-coefficient = <0>; /*TBD*/
 		};
 
 		d0_sata: sata@0x50420000{
@@ -729,12 +784,8 @@
 			interrupt-names = "intrq", "msi", "pme";
 			interrupts = <58>, <59>, <60>;
 			ports-implemented = <0x1>;
-			resets = <&d0_reset HSPDMA_RST_CTRL SW_SATA_ASIC0_RSTN>,
-					<&d0_reset HSPDMA_RST_CTRL SW_SATA_OOB_RSTN>,
-					<&d0_reset HSPDMA_RST_CTRL SW_SATA_PMALIVE_RSTN>,
-					<&d0_reset HSPDMA_RST_CTRL SW_SATA_RBC_RSTN>,
-					<&d0_reset HSPDMA_RST_CTRL SW_HSP_SATA_ARSTN>;
-			reset-names = "asic0", "oob", "pmalive", "rbc", "apb";
+			resets = <&d0_reset HSPDMA_RST_CTRL SW_HSP_SATA_ARSTN>;
+			reset-names = "apb";
 			#size-cells = <2>;
 			iommus = <&smmu0 WIN2030_SID_SATA>;
 			tbus = <WIN2030_TBUID_SATA>;
@@ -862,6 +913,7 @@
 				<&d0_reset HSPDMA_RST_CTRL SW_HSP_EMMC_ARSTN>;
 			reset-names = "txrx_rst", "phy_rst", "prstn", "arstn";
 
+			core-clk-reg = <0x51828160>;
 			disable-cqe-dcmd;
 			bus-width = <8>;
 			non-removable;
@@ -875,7 +927,8 @@
 			iommus = <&smmu0 WIN2030_SID_EMMC0>;
 			tbus = <WIN2030_TBUID_EMMC>;
 			dma-ranges = <0x0 0x00000000 0x0 0xc0000000 0x1 0x0>;
-			eswin,hsp_sp_csr = <&d0_hsp_sp_csr 0x1038>;
+			eswin,hsp_sp_csr = <&d0_hsp_sp_csr 0x1038 0x508 0x50c>;
+			eswin,syscrg_csr = <&d0_sys_crg 0x160 0x148 0x14c>;
 			status = "disabled";
 			numa-node-id = <0>;
 			dma-noncoherent;
@@ -899,14 +952,15 @@
 				<&d0_reset HSPDMA_RST_CTRL SW_HSP_SD0_ARSTN>;
 			reset-names = "txrx_rst","phy_rst","prstn","arstn";
 
-			core-clk-reg = <0x51828164>;
 			clock-frequency = <208000000>;
 			max-frequency = <208000000>;
-			#size-cells = <2>;
+			#address-cells = <1>;
+			#size-cells = <0>;
 			dma-ranges = <0x0 0x20000000 0x0 0xc0000000 0x0 0x40000000>;
 			iommus = <&smmu0 WIN2030_SID_SD0>;
 			tbus = <WIN2030_TBUID_SD>;
-			eswin,hsp_sp_csr = <&d0_hsp_sp_csr 0x103c>;
+			eswin,hsp_sp_csr = <&d0_hsp_sp_csr 0x103c 0x608 0x60c>;
+			eswin,syscrg_csr = <&d0_sys_crg 0x164 0x148 0x14c>;
 			bus-width = <4>;
 			sdio-id = <0>;
 			numa-node-id = <0>;
@@ -932,14 +986,15 @@
 				<&d0_reset HSPDMA_RST_CTRL SW_HSP_SD1_ARSTN>;
 			reset-names = "txrx_rst","phy_rst","prstn","arstn";
 
-			core-clk-reg = <0x51828168>;
 			clock-frequency = <208000000>;
 			max-frequency = <208000000>;
-			#size-cells = <2>;
+			#address-cells = <1>;
+			#size-cells = <0>;
 			dma-ranges = <0x0 0x20000000 0x0 0xc0000000 0x0 0x40000000>;
 			iommus = <&smmu0 WIN2030_SID_SD1>;
 			tbus = <WIN2030_TBUID_SD>;
-			eswin,hsp_sp_csr = <&d0_hsp_sp_csr 0x1040>;
+			eswin,hsp_sp_csr = <&d0_hsp_sp_csr 0x1040 0x708 0x70c>;
+			eswin,syscrg_csr = <&d0_sys_crg 0x168 0x148 0x14c>;
 			bus-width = <4>;
 			sdio-id = <1>;
 			numa-node-id = <0>;
@@ -1245,6 +1300,7 @@
 			reg = <0x0 0x50b00000 0x0 0x10000>;
 			interrupts = <349>;
 			interrupt-parent = <&plic0>;
+			#thermal-sensor-cells = <0>;
 			status = "disabled";
 			label = "pvt0";
 		};
@@ -1274,10 +1330,10 @@
 			interrupt-names = "fanirq";
 			interrupts = <354>;
 			pulses-per-revolution = <2>;
-			pwm-minimun-period = <1000>;
+			pwm-minimum-period = <1000>;
 			pwms = <&pwm0 0 100000>;
 			pinctrl-names = "default";
-			pinctrl-0 = <&pinctrl_fan_tach_default>;
+			pinctrl-0 = <&pinctrl_die0_fan_tach_default>;
 			status = "disabled";
 			label = "fan_control";
 		};
@@ -1448,9 +1504,21 @@
 				interrupt-parent = <&plic0>;
 		};
 		pinctrl: pinctrl@0x51600080 {
-			compatible = "eswin,eic7700-pinctrl";
+			compatible = "eswin,eic7x-pinctrl";
 			reg = <0x0 0x51600080 0x0 0x1FFF80>;
 			status = "disabled";
+			pinctrl_die0_pwm0_default: pwm0-default{
+				mux {
+					groups = "pwm0_group";
+					function = "pwm0_func";
+				};
+			};
+            pinctrl_die0_fan_tach_default: fan_tach-default{
+				mux {
+					groups = "fan_tach_group";
+					function = "fan_tach_func";
+				};
+			};
 		};
 
 		gpio0: gpio@51600000 {
@@ -1466,6 +1534,8 @@
 				ngpios = <32>;
 				reg = <0>;
 				interrupt-parent = <&plic0>;
+				interrupt-controller;
+				#interrupt-cells = <2>;
 				interrupts = <303 304 305 306 307 308 309 310 311 312 313 314 315 316 317 318
 								319 320 321 322 323 324 325 326 327 328 329 330 331 332 333 334>;
 			};
@@ -1505,7 +1575,7 @@
 			resets = <&d0_reset TIMER_RST_CTRL SW_TIMER_RST_N>;
 			reset-names = "rst";
 			pinctrl-names = "default";
-			pinctrl-0 = <&pinctrl_pwm0_default>;
+			pinctrl-0 = <&pinctrl_die0_pwm0_default>;
 			status = "disabled";
 		};
 
@@ -1727,9 +1797,10 @@
 			compatible = "audio-graph-card";
 		};
 
-		video_output: display-subsystem {
+		video_output: display-subsystem@0 {
 			compatible = "eswin,display-subsystem";
 			ports = <&dc_out>;
+			numa-node-id = <0>;
 			dma-noncoherent;
 		};
 
@@ -1756,6 +1827,7 @@
 					 <&d0_reset VO_RST_CTRL SW_VO_DC_PRSTN>;
 			reset-names = "vo_arst", "vo_prst", "dc_arst", "dc_prst";
 			dma-noncoherent;
+			numa-node-id = <0>;
 
 			dc_out: port {
 				#address-cells = <1>;
@@ -1778,9 +1850,10 @@
 			};
 		};
 
-		virtual_display: es_wb {
+		virtual_display: es_wb@0 {
 			compatible = "eswin,virtual_display";
 			bpp = /bits/ 8 <8>;
+			numa-node-id = <0>;
 
 			port {
 				vd_input: endpoint {
@@ -1789,8 +1862,9 @@
 			};
 		};
 
-		dsi_output: dsi-output {
+		dsi_output: dsi-output@0 {
 			compatible = "eswin,dsi-encoder";
+			numa-node-id = <0>;
 			status = "disabled";
 		};
 
@@ -1803,6 +1877,8 @@
 			clock-names = "pclk";
 			resets = <&d0_reset VO_PHYRST_CTRL SW_VO_MIPI_PRSTN>;
 			reset-names ="phyrstn";
+			numa-node-id = <0>;
+
 			/*
 			phys = <&dphy>;
 			phy-names = "dphy";
@@ -1871,6 +1947,7 @@
 					 <&d0_reset VO_PHYRST_CTRL SW_HDMI_PHYCTRL_RSTN>,
 					 <&d0_reset VO_PHYRST_CTRL SW_VO_HDMI_RSTN>;
 			reset-names = "prstn", "phyrstn", "rstn";
+			numa-node-id = <0>;
 
 			ports {
 				#address-cells = <1>;
@@ -1889,18 +1966,21 @@
 				reg = <0x0 0x50290000 0x0 0x10000>;
 				interrupt-parent = <&plic0>;
 				interrupts = <275>;
-				clocks = <&d0_clock WIN2030_CLK_VO_CFG_CLK>,
+				clocks = <&d0_clock WIN2030_CLK_VO_ACLK>,
 					    <&d0_clock WIN2030_CLK_VO_HDMI_IESMCLK>;
-				clock-names ="pclk_hdcp2", "hdcp2_clk_hdmi";
+				clock-names ="aclk", "iesmclk";
 				dma-noncoherent;
+				numa-node-id = <0>;
 		};
 
 		d0_usbdrd3_0: usb0@50480000 {
 			compatible = "eswin,win2030-dwc3";
 			#address-cells = <2>;
 			#size-cells = <2>;
-			clocks =<&d0_clock WIN2030_GATE_HSP_USB0_SUSPEND_CLK>;
-			clock-names = "suspend";
+			clocks =<&d0_clock WIN2030_GATE_HSP_USB0_SUSPEND_CLK>,
+					<&d0_clock WIN2030_CLK_HSP_ACLK>,
+					<&d0_clock WIN2030_CLK_HSP_CFG_CLK>;
+			clock-names = "suspend","aclk", "cfg_clk";
 			eswin,hsp_sp_csr = <&d0_hsp_sp_csr 0x800 0x808 0x83c 0x840>;
 			resets = <&d0_reset HSPDMA_RST_CTRL SW_USB0_VAUX_RSTN>;
 			reset-names = "vaux";
@@ -1936,8 +2016,10 @@
 			compatible = "eswin,win2030-dwc3";
 			#address-cells = <2>;
 			#size-cells = <2>;
-			clocks =<&d0_clock WIN2030_GATE_HSP_USB1_SUSPEND_CLK>;
-			clock-names = "suspend";
+			clocks =<&d0_clock WIN2030_GATE_HSP_USB1_SUSPEND_CLK>,
+					<&d0_clock WIN2030_CLK_HSP_ACLK>,
+					<&d0_clock WIN2030_CLK_HSP_CFG_CLK>;
+			clock-names = "suspend","aclk", "cfg_clk";
 			eswin,hsp_sp_csr = <&d0_hsp_sp_csr 0x900 0x908 0x93c 0x940>;
 			resets = <&d0_reset HSPDMA_RST_CTRL SW_USB1_VAUX_RSTN>;
 			reset-names = "vaux";
@@ -2230,23 +2312,35 @@
 			dma-noncoherent;
 		};
 
-		ddr0: ddr-controller@0 {
+		ddr0: ddr-controller@52300000 {
 			compatible = "eswin,ddrc-1.20a";
 			interrupt-parent = <&plic0>;
 			interrupts = <10>;
 			interrupt-names = "ddr-ecc";
 			reg = <0x0 0x52300000 0x0 0x40000>;
 			ctrl-id = <0>;
+			numa-node-id = <0>;
 			status = "disabled";
 		};
 
-		ddr1: ddr-controller@1 {
+		ddr1: ddr-controller@52380000 {
 			compatible = "eswin,ddrc-1.20a";
 			interrupt-parent = <&plic0>;
 			interrupts = <299>;
 			interrupt-names = "ddr-ecc";
 			reg = <0x0 0x52380000 0x0 0x40000>;
 			ctrl-id = <1>;
+			numa-node-id = <0>;
+			status = "disabled";
+		};
+
+		d2d: d2d-unit@52100000 {
+			compatible = "eswin,eic7x-d2d";
+			interrupt-parent = <&plic0>;
+			interrupts = <287>, <288>;
+			reg = <0x0 0x52100000 0x0 0x50000>;
+			reg-names = "control";
+			numa-node-id = <0>;
 			status = "disabled";
 		};
 };

@@ -39,7 +39,7 @@
 / {
 	#address-cells = <2>;
 	#size-cells = <2>;
-	model = "ESWIN EIC7700";
+	model = "ESWIN EIC7700 EVB A2";
 	compatible = "sifive,hifive-unmatched-a00", "sifive,fu740-c000",
 		     "sifive,fu740", "eswin,eic7700";
 
@@ -210,6 +210,7 @@
 	//eswin,NPU-qos-owner;
 	//eswin,SPISLV_TBU3-qos-owner;
 
+#if 0
 	stat,0 = "TracePort:ddr0_p1_req",
 		 "InitFlow:mcput_snoc_mp/I/0";
 
@@ -222,6 +223,15 @@
 		 "Status:Req", "AddrSize:0x28";
 
 	stat,3 = "TracePort:ddr1_p2_req";
+#else
+	stat,0 = "TracePort:ddr0_p1_req";
+
+	stat,1 = "TracePort:ddr0_p2_req";
+
+	stat,2 = "TracePort:ddr1_p1_req";
+
+	stat,3 = "TracePort:ddr1_p2_req";
+#endif
 
 	latency,0 = "TracePort:sysnoc_trans_probe_0", "AddrSize:0x0";
 	latency,1 = "TracePort:sysnoc_trans_probe_1","Mode:latency","AddrBase:0x82000000","AddrSize:0x28","Opcode:RdWr";
@@ -477,6 +487,18 @@
 	non-removable;
 	no-sd;
 	no-mmc;
+	aw3155:wifi_aw3155@0 {
+		compatible = "aml_w1_sdio";
+		reg = <0x0>;
+		interrupt-parent = <&porta>;
+		interrupts = <15 IRQ_TYPE_LEVEL_LOW>;
+		pinctrl-names = "default", "default";
+		pinctrl-0 = <&pinctrl_gpio15_default>;
+		pinctrl-1 = <&pinctrl_gpio34_default>;
+		irq-gpios = <&porta 15 GPIO_ACTIVE_HIGH>;
+		rst-gpios = <&portb 2 GPIO_ACTIVE_HIGH>;
+
+	};
 };
 
 &d0_gmac0 {
@@ -712,8 +734,18 @@
 };
 
 &d0_i2c2 {
-	/* mipi dsi */
-	status = "disabled";
+	/* touch screen*/
+	status = "ok";
+	gt911:touchscreen@14 {
+		compatible = "goodix,gt911";
+		reg = <0x14>;
+		interrupt-parent = <&porta>;
+		interrupts = <10 IRQ_TYPE_EDGE_RISING>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&pinctrl_gpio10_default>;
+		irq-gpios = <&porta 10 GPIO_ACTIVE_HIGH>;
+		reset-gpios = <&portd 10 GPIO_ACTIVE_HIGH>;
+	};
 };
 
 &d0_i2c3 {
@@ -895,5 +927,7 @@
 	status = "okay";
 };
 &dev_llc_d0{
-	apply_npu_high_freq;
+	/* apply_npu_1G_freq; */
+	npu-supply=<&npu_vcc1>;
+	status = "okay";
 };

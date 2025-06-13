@@ -5,6 +5,24 @@
  * Copyright (C) 2013-2015 Mentor Graphics Inc.
  * Copyright (C) 2011-2013 Freescale Semiconductor, Inc.
  * Copyright (C) 2010, Guennadi Liakhovetski <g.liakhovetski@gmx.de>
+ *****************************************************************************
+ * ESWIN hdmi driver
+ *
+ * Copyright 2024, Beijing ESWIN Computing Technology Co., Ltd.. All rights reserved.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 2.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ * Authors: Eswin Driver team
  */
 #include <linux/clk.h>
 #include <linux/delay.h>
@@ -53,7 +71,7 @@
 
 #define HDMI_CEC_CLK 32768
 
-static bool hpd_flag = false;
+static bool hpd_flag[2] = {0, 0};
 
 static const u16 csc_coeff_default[3][4] = {
 	{ 0x2000, 0x0000, 0x0000, 0x0000 },
@@ -176,6 +194,7 @@ struct dw_hdmi {
 	const struct dw_hdmi_plat_data *plat_data;
 	struct dw_hdcp *hdcp;
 	int vic;
+	int numa_id;
 
 	u8 edid[HDMI_EDID_LEN];
 
@@ -311,7 +330,9 @@ static void repo_hpd_event(struct work_struct *p_work)
 	mutex_unlock(&hdmi->mutex);
 
 	if (hdmi->bridge.dev) {
-		drm_helper_hpd_irq_event(hdmi->bridge.dev);
+		if (drm_helper_hpd_irq_event(hdmi->bridge.dev)) {
+			dev_info(hdmi->dev, "hpd event report status:%d\n", hdmi->last_connector_result);
+		}
 	}
 
 	msleep(150);
@@ -319,7 +340,7 @@ static void repo_hpd_event(struct work_struct *p_work)
 		if (hdmi->hdcp && hdmi->hdcp->hdcp2 &&
 		    hdmi->hdcp->hdcp2->enable &&
 		    (tv_hdmi_hdcp2_support(hdmi)) == 1) {
-			hdmi->hdcp->hdcp2->start();
+			hdmi->hdcp->hdcp2->start(hdmi->hdcp->hdcp2);
 		} else {
 			hdmi_tx_hdcp_config(hdmi, &hdmi->previous_mode);
 		}
@@ -344,7 +365,7 @@ static bool check_hdmi_irq(struct dw_hdmi *hdmi, int intr_stat, int phy_int_pol)
 		hdmi->hpd_state = false;
 		if (hdmi->hdcp && hdmi->hdcp->hdcp2 &&
 		    hdmi->hdcp->hdcp2->enable) {
-			hdmi->hdcp->hdcp2->stop();
+			hdmi->hdcp->hdcp2->stop(hdmi->hdcp->hdcp2);
 		}
 		if (hdmi->hdcp && hdmi->hdcp->hdcp_stop) {
 			hdmi->hdcp->hdcp_stop(hdmi->hdcp);
@@ -588,7 +609,7 @@ static int dw_hdmi_i2c_xfer(struct i2c_adapter *adap,
 		 */
 		return -EOPNOTSUPP;
 
-	dev_dbg(hdmi->dev, "xfer: num: %d, addr: %#x\n", num, addr);
+	dev_vdbg(hdmi->dev, "xfer: num: %d, addr: %#x\n", num, addr);
 
 	for (i = 0; i < num; i++) {
 		if (msgs[i].len == 0) {
@@ -616,8 +637,9 @@ static int dw_hdmi_i2c_xfer(struct i2c_adapter *adap,
 	i2c->is_segment = false;
 
 	for (i = 0; i < num; i++) {
-		dev_dbg(hdmi->dev, "xfer: num: %d/%d, len: %d, flags: %#x\n",
+		dev_vdbg(hdmi->dev, "xfer: num: %d/%d, len: %d, flags: %#x\n",
 			i + 1, num, msgs[i].len, msgs[i].flags);
+		udelay(100);
 		if (msgs[i].addr == DDC_SEGMENT_ADDR && msgs[i].len == 1) {
 			i2c->is_segment = true;
 			hdmi_writeb(hdmi, DDC_SEGMENT_ADDR, HDMI_I2CM_SEGADDR);
@@ -632,6 +654,7 @@ static int dw_hdmi_i2c_xfer(struct i2c_adapter *adap,
 		}
 		if (ret < 0) {
 			dev_info(hdmi->dev, "i2c transfer fail\n");
+			udelay(200 * 1000);
 			break;
 		}
 	}
@@ -2614,7 +2637,7 @@ static int dw_hdmi_setup(struct dw_hdmi *hdmi,
 	hdmi_video_packetize(hdmi);
 	hdmi_video_csc(hdmi);
 	hdmi_video_sample(hdmi);
-	if (!hpd_flag) {
+	if (!hpd_flag[hdmi->numa_id]) {
 		hdmi_tx_hdcp_config(hdmi, mode);
 	}
 	dw_hdmi_clear_overflow(hdmi);
@@ -2747,6 +2770,8 @@ static enum drm_connector_status dw_hdmi_detect(struct dw_hdmi *hdmi)
 
 	result = hdmi->phy.ops->read_hpd(hdmi, hdmi->phy.data);
 	hdmi->last_connector_result = result;
+
+	dev_dbg(hdmi->dev, "detect connector status:%d\n", result);
 
 	return result;
 }
@@ -3552,7 +3577,7 @@ static irqreturn_t dw_hdmi_irq(int irq, void *dev_id)
         */
 		if (intr_stat &
 		    (HDMI_IH_PHY_STAT0_RX_SENSE | HDMI_IH_PHY_STAT0_HPD)) {
-			hpd_flag = true;
+			hpd_flag[hdmi->numa_id] = true;
 			dw_hdmi_setup_rx_sense(hdmi,
 							phy_stat & HDMI_PHY_HPD,
 					        phy_stat & HDMI_PHY_RX_SENSE);
@@ -3572,7 +3597,7 @@ static irqreturn_t dw_hdmi_irq(int irq, void *dev_id)
 			    HDMI_IH_MUTE_PHY_STAT0);
 	}
 
-	hpd_flag = false;
+	hpd_flag[hdmi->numa_id] = false;
 
 	hdcp_stat = hdmi_readb(hdmi, HDMI_A_APIINTSTAT);
 	if (hdcp_stat) {
@@ -3961,7 +3986,9 @@ static const struct file_operations dw_hdmi_phy_fops = {
 
 static void dw_hdmi_register_debugfs(struct device *dev, struct dw_hdmi *hdmi)
 {
-	hdmi->debugfs_dir = debugfs_create_dir("dw-hdmi", NULL);
+	char name[15];
+	sprintf(name, "dw-hdmi-%d", hdmi->numa_id);
+	hdmi->debugfs_dir = debugfs_create_dir(name, NULL);
 	if (IS_ERR(hdmi->debugfs_dir)) {
 		dev_err(dev, "failed to create debugfs dir!\n");
 		return;
@@ -3987,6 +4014,7 @@ static void dw_hdmi_register_hdcp(struct device *dev, struct dw_hdmi *hdmi,
 		.regs = hdmi->regs,
 		.reg_io_width = val,
 		.enable = hdcp1x_enable,
+		.numa_id = hdmi->numa_id,
 	};
 	struct platform_device_info hdcp_device_info = {
 		.parent = dev,
@@ -4134,6 +4162,7 @@ struct dw_hdmi *dw_hdmi_probe(struct platform_device *pdev,
 	u8 config0;
 	u8 config3;
 	bool hdcp1x_enable = false;
+	int numa_id = 0;
 
 	hdmi = devm_kzalloc(dev, sizeof(*hdmi), GFP_KERNEL);
 	if (!hdmi)
@@ -4156,6 +4185,12 @@ struct dw_hdmi *dw_hdmi_probe(struct platform_device *pdev,
 	ret = dw_hdmi_parse_dt(hdmi);
 	if (ret < 0)
 		return ERR_PTR(ret);
+
+	if(of_property_read_u32(pdev->dev.of_node, "numa-node-id", &numa_id)) {
+		numa_id = 0;
+	}
+	dev_info(&pdev->dev, "numa_id=%d\n", numa_id);
+	hdmi->numa_id = numa_id;
 
 	ddc_node = of_parse_phandle(np, "ddc-i2c-bus", 0);
 	if (ddc_node) {

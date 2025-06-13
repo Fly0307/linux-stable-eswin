@@ -1,9 +1,24 @@
-// Copyright © 2024 ESWIN. All rights reserved.
-//
-// Beijing ESWIN Computing Technology Co., Ltd and its affiliated companies ("ESWIN") retain
-// all intellectual property and proprietary rights in and to this software. Except as expressly
-// authorized by ESWIN, no part of the software may be released, copied, distributed, reproduced,
-// modified, adapted, translated, or created derivative work of, in whole or in part.
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * ESWIN AI driver
+ *
+ * Copyright 2024, Beijing ESWIN Computing Technology Co., Ltd.. All rights reserved.
+ * SPDX-License-Identifier: GPL-2.0
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 2.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ * Authors: Lu XiangFeng <luxiangfeng@eswincomputing.com>
+ */
 
 #include <linux/platform_device.h>
 #include <linux/fs.h>
@@ -21,7 +36,7 @@
 #include <linux/clk.h>
 #include <linux/reset.h>
 #include <linux/iommu.h>
-#include "es_iommu_rsv.h"
+#include <linux/es_iommu_rsv.h>
 #include <asm/io.h>
 #include "dla_log.h"
 #include "hetero_host.h"
@@ -95,7 +110,7 @@ static void npu_check_mcu_active(struct nvdla_device *nvdla_dev)
 
 #define NPU_E31_FW_RSV_IOVA 0x80000000
 
-int npu_e31_load_fw(struct platform_device *pdev, void __iomem *e31_mmio_base)
+int npu_e31_load_fw(struct nvdla_device *nvdla_dev)
 {
 	int retval = 0;
 	int err = 0;
@@ -107,7 +122,9 @@ int npu_e31_load_fw(struct platform_device *pdev, void __iomem *e31_mmio_base)
 	u32 offset;
 	u32 boot_dma_addr;
 	u32 streamid_cfg;
-	struct nvdla_device *nvdla_dev = dev_get_drvdata(&pdev->dev);
+
+	void __iomem *e31_mmio_base = nvdla_dev->e31_mmio_base;
+	struct platform_device *pdev = nvdla_dev->pdev;
 
 	/* config streamid of npu-e31 */
 	streamid_cfg = readl(e31_mmio_base + NPU_CTRL_OFFSET +
@@ -117,7 +134,7 @@ int npu_e31_load_fw(struct platform_device *pdev, void __iomem *e31_mmio_base)
 	       e31_mmio_base + NPU_CTRL_OFFSET + E31_STREAMID_CFG_OFFSET);
 	npu_e31_sid_cfg(e31_mmio_base, WIN2030_SID_NPU_DMA);
 
-	err = request_firmware(&e31_fw, "eic7700_e31_fw", &pdev->dev);
+	err = request_firmware(&e31_fw, nvdla_dev->e31_fw_name, &pdev->dev);
 	if (err < 0) {
 		dla_error("Eswin e31 request fw error.\n");
 		return -EINVAL;
