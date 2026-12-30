@@ -406,7 +406,7 @@ static void eswin_rsvmem_heap_dma_buf_release(struct dma_buf *dmabuf)
 	for_each_sgtable_sg(table, sg, i) {
 		struct page *page = sg_page(sg);
 		// pr_debug("%s:%d,page_size(page)=0x%lx, phys_addr=0x%llx\n",
-			// __func__, __LINE__, page_size(page), page_to_phys(page));
+			// __func__, __LINE__, page_size(page), (unsigned long long)page_to_phys(page));
 		es_free_pages(buffer->heap->memblock, page);
 	}
 	sg_free_table(table);
@@ -498,7 +498,8 @@ static struct dma_buf *eswin_rsvmem_heap_allocate(struct eswin_heap *heap,
 		page = alloc_largest_available(rsvmem_heap->memblock, size_remaining, max_order);
 		if (!page)
 			goto free_buffer;
-
+		pr_debug("%s: allocated page %d, size 0x%lx, phys_addr=0x%llx\n",
+			__func__, i, page_size(page), (unsigned long long)page_to_phys(page));
 		list_add_tail(&page->lru, &pages);
 		size_remaining -= page_size(page);
 		max_order = compound_order(page);
@@ -587,6 +588,8 @@ static int do_add_eswin_rsvmem_heap(struct mem_block *memblock, void *data)
 	char *prefix = data;
 	const char *rsvmem_name = eswin_rsvmem_get_name(memblock);
 
+	pr_debug("reserved heap name=%s, prefix=%s\n",
+			rsvmem_name, prefix);
 	if (strncmp(rsvmem_name, prefix, strlen(prefix)) == 0)
 		ret = __add_eswin_rsvmem_heap(memblock, NULL);
 
@@ -601,6 +604,7 @@ static int add_eswin_rsvmem_heaps(void)
 	if (ret)
 		return ret;
 
+	pr_debug("eswin_rsvmem_heap initialized\n");
 	for (i = 0; i < NUM_ESWIN_RSVMEM_HEAPS; i++) {
 		eswin_rsvmem_for_each_block(do_add_eswin_rsvmem_heap, es_heap_name_prefix[i]);
 	}
