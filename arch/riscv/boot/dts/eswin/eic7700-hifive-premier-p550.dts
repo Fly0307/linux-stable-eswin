@@ -24,8 +24,8 @@
 #define LSPCLK_FREQ		200000000
 
 /* If wanna enable ECC capability of DDR, should reserve highest zone of 1/8 all space for it */
-#define MEMORY_SIZE_H		0x1
-#define MEMORY_SIZE_L		0x40000000
+#define MEMORY_SIZE_H		0x0
+#define MEMORY_SIZE_L		0x80000000
 #define CMA_SIZE		0x20000000
 
 #include "eswin-win2030-die0-soc.dtsi"
@@ -900,3 +900,12 @@ GPIO USED ON CarrierBoard:
 &dev_llc_d0{
 	apply_npu_high_freq;
 };
+
+/* This tree numbers CPU nodes differently from their physical hart IDs. */
+&L17 { status = "disabled"; };
+&L22 { status = "disabled"; };
+&L27 { status = "disabled"; };
+&L32 { status = "okay"; }; /* reg = 3 */
+
+/* Keep the cache phandle, but expose only memory@c0000000 as RAM. */
+&L50 { status = "disabled"; };
