@@ -77,6 +77,15 @@
 		#size-cells = <2>;
 		ranges;
 
+		/* Reserve both buffers before Linux allocates the dynamic CMA pool. */
+		tee-report@100000000 {
+			reg = <0x1 0x00000000 0x0 0x1000>;
+		};
+
+		secure-dtb@110000000 {
+			reg = <0x1 0x10000000 0x0 0x200000>;
+		};
+
 		linux,cma {
 			compatible = "shared-dma-pool";
 			reusable;
