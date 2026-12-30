@@ -975,7 +975,7 @@ void __init smp_init(void)
 	idle_threads_init();
 	cpuhp_threads_init();
 
-	pr_info("Bringing up secondary CPUs ...\n");
+	pr_info("Bringing up secondary CPUs from logical CPU%u ...\n", smp_processor_id());
 
 	bringup_nonboot_cpus(setup_max_cpus);
 

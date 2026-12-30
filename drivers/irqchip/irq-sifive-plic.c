@@ -172,8 +172,12 @@ static int plic_set_affinity(struct irq_data *d,
 	else
 		cpu = cpumask_any_and(&amask, cpu_online_mask);
 
-	if (cpu >= nr_cpu_ids)
+	if (cpu >= nr_cpu_ids) {
+		pr_debug_ratelimited("no target CPU for IRQ %lu, requested %*pbl, local %*pbl\n",
+				     d->hwirq, cpumask_pr_args(mask_val),
+				     cpumask_pr_args(&priv->lmask));
 		return -EINVAL;
+	}
 
 	plic_irq_disable(d);
 

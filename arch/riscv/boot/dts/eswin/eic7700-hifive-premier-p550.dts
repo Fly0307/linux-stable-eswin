@@ -613,8 +613,9 @@
 	};
 };
 
+/* Leave the SCPU mailbox to normal Linux. */
 &d0_mbox0 {
-	status = "okay";
+	status = "disabled";
 };
 
 &d0_mbox1 {
