@@ -416,7 +416,7 @@
 
 &sdhci_emmc {
 	/* emmc */
-	status = "okay";
+	status = "disabled";
 	delay_code = <0x17>;
 	drive-impedance-ohm = <50>;
 	enable-cmd-pullup;
@@ -481,7 +481,7 @@
 };
 
 &d0_sata {
-	status = "disabled";
+	status = "okay";
 	pinctrl-names = "default";
 	pinctrl-0 = <&pinctrl_sata_act_led_default>;
 };
